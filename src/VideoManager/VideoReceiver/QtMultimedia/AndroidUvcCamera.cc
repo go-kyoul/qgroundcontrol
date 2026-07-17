@@ -10,6 +10,7 @@
 #include <QtCore/QMutex>
 #include <QtCore/QMutexLocker>
 #include <QtCore/QPointer>
+#include <QtCore/QRegularExpression>
 
 #if defined(Q_OS_ANDROID)
 #include <QtCore/QJniEnvironment>
@@ -161,6 +162,20 @@ bool AndroidUvcCamera::available()
 bool AndroidUvcCamera::isSource(const QString &source)
 {
     return source.startsWith(QLatin1StringView(kSourcePrefix));
+}
+
+QString AndroidUvcCamera::sourceIdentity(const QString &source)
+{
+    static const QRegularExpression sourcePattern(
+        QStringLiteral(R"(^USB UVC: (.+) \(([0-9a-fA-F]{4}):([0-9a-fA-F]{4}), .+\)$)"));
+
+    const QRegularExpressionMatch match = sourcePattern.match(source);
+    if (!match.hasMatch()) {
+        return {};
+    }
+
+    return QStringLiteral("%1|%2:%3")
+        .arg(match.captured(1).trimmed(), match.captured(2).toLower(), match.captured(3).toLower());
 }
 
 bool AndroidUvcCamera::sourceExists(const QString &source)

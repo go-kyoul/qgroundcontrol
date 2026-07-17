@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QtCore/QVariantList>
 #include <QtQmlIntegration/QtQmlIntegration>
 
 #include "SettingsGroup.h"
@@ -80,8 +81,13 @@ private:
     void _setDefaults               ();
     void _setForceVideoDecodeList();
     void _setVideoSourceList();
+    QString _matchingUvcSource(const QVariantList &sources) const;
+    void _setLastUvcVideoSource(const QString &source);
+    void _setVideoSourceInternally(const QString &source);
 
 private:
     bool _noVideo = false;
+    bool _changingVideoSourceInternally = false;
+    QString _lastUvcVideoSource;
 
 };

@@ -23,6 +23,7 @@ public:
 
     static bool available();
     static bool isSource(const QString &source);
+    static QString sourceIdentity(const QString &source);
     static bool sourceExists(const QString &source);
     static QStringList sourceList();
     static void setNativeMethods();

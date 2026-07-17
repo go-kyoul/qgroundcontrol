@@ -1,4 +1,5 @@
 #include "VideoSettings.h"
+#include "AndroidUvcCamera.h"
 #include "VideoManager.h"
 
 #include "QGCLoggingCategory.h"
@@ -6,6 +7,10 @@
 #include <QtCore/QVariantList>
 
 QGC_LOGGING_CATEGORY(VideoSettingsLog, "Settings.VideoSettings")
+
+namespace {
+constexpr auto kLastUvcVideoSourceKey = "lastUvcVideoSource";
+}
 
 #ifdef QGC_GST_STREAMING
 #include "GStreamer.h"
@@ -17,6 +22,13 @@ static constexpr bool kGstEnabled = false;
 
 DECLARE_SETTINGGROUP(Video, "Video")
 {
+    {
+        QSettings settings;
+        settings.beginGroup(settingsGroup);
+        _lastUvcVideoSource = settings.value(QLatin1StringView(kLastUvcVideoSourceKey)).toString();
+        settings.endGroup();
+    }
+
     _setVideoSourceList();
 
     _setForceVideoDecodeList();
@@ -89,11 +101,80 @@ void VideoSettings::refreshVideoSources()
     }
 
     const QVariantList sources = _nameToMetaDataMap[videoSourceName]->enumValues();
-    if (!sources.contains(_videoSourceFact->rawValue())) {
-        _videoSourceFact->setRawValue(videoDisabled);
+    const QString currentSource = _videoSourceFact->rawValue().toString();
+    if (AndroidUvcCamera::isSource(currentSource) && !sources.contains(currentSource)) {
+        _setLastUvcVideoSource(currentSource);
+        _setVideoSourceInternally(videoDisabled);
+    } else if (currentSource == videoDisabled) {
+        const QString reconnectedSource = _matchingUvcSource(sources);
+        if (!reconnectedSource.isEmpty()) {
+            qCDebug(VideoSettingsLog) << "Restoring reconnected USB UVC source:" << reconnectedSource;
+            _setLastUvcVideoSource(reconnectedSource);
+            _setVideoSourceInternally(reconnectedSource);
+        }
+    } else if (!sources.contains(currentSource)) {
+        _setVideoSourceInternally(videoDisabled);
     }
     emit _videoSourceFact->enumsChanged();
     emit streamConfiguredChanged(streamConfigured());
+}
+
+QString VideoSettings::_matchingUvcSource(const QVariantList &sources) const
+{
+    if (_lastUvcVideoSource.isEmpty()) {
+        return {};
+    }
+    if (sources.contains(_lastUvcVideoSource)) {
+        return _lastUvcVideoSource;
+    }
+
+    const QString desiredIdentity = AndroidUvcCamera::sourceIdentity(_lastUvcVideoSource);
+    if (desiredIdentity.isEmpty()) {
+        return {};
+    }
+
+    QString matchingSource;
+    for (const QVariant &sourceValue : sources) {
+        const QString source = sourceValue.toString();
+        if (AndroidUvcCamera::sourceIdentity(source) != desiredIdentity) {
+            continue;
+        }
+        if (!matchingSource.isEmpty()) {
+            qCWarning(VideoSettingsLog) << "Cannot automatically restore an ambiguous USB UVC source:"
+                                        << desiredIdentity;
+            return {};
+        }
+        matchingSource = source;
+    }
+    return matchingSource;
+}
+
+void VideoSettings::_setLastUvcVideoSource(const QString &source)
+{
+    if (_lastUvcVideoSource == source) {
+        return;
+    }
+
+    _lastUvcVideoSource = source;
+    QSettings settings;
+    settings.beginGroup(settingsGroup);
+    if (source.isEmpty()) {
+        settings.remove(QLatin1StringView(kLastUvcVideoSourceKey));
+    } else {
+        settings.setValue(QLatin1StringView(kLastUvcVideoSourceKey), source);
+    }
+    settings.endGroup();
+}
+
+void VideoSettings::_setVideoSourceInternally(const QString &source)
+{
+    if (!_videoSourceFact || _videoSourceFact->rawValue().toString() == source) {
+        return;
+    }
+
+    _changingVideoSourceInternally = true;
+    _videoSourceFact->setRawValue(source);
+    _changingVideoSourceInternally = false;
 }
 
 void VideoSettings::_setDefaults()
@@ -119,12 +200,23 @@ DECLARE_SETTINGSFACT_NO_FUNC(VideoSettings, videoSource)
 {
     if (!_videoSourceFact) {
         _videoSourceFact = _createSettingsFact(videoSourceName);
+        const QString configuredSource = _videoSourceFact->rawValue().toString();
+        if (AndroidUvcCamera::isSource(configuredSource)) {
+            _setLastUvcVideoSource(configuredSource);
+        }
+
         //-- Check for sources no longer available
-        if(!_videoSourceFact->enumValues().contains(_videoSourceFact->rawValue().toString())) {
+        if (!_videoSourceFact->enumValues().contains(configuredSource)) {
             if (_noVideo) {
                 _videoSourceFact->setRawValue(videoSourceNoVideo);
             } else {
                 _videoSourceFact->setRawValue(videoDisabled);
+            }
+        } else if (configuredSource == videoDisabled) {
+            const QString reconnectedSource = _matchingUvcSource(_videoSourceFact->enumValues());
+            if (!reconnectedSource.isEmpty()) {
+                _setLastUvcVideoSource(reconnectedSource);
+                _videoSourceFact->setRawValue(reconnectedSource);
             }
         }
         connect(_videoSourceFact, &Fact::valueChanged, this, &VideoSettings::_configChanged);
@@ -299,8 +391,13 @@ bool VideoSettings::streamConfigured(void)
     return false;
 }
 
-void VideoSettings::_configChanged(QVariant)
+void VideoSettings::_configChanged(QVariant value)
 {
+    Q_UNUSED(value)
+    if (sender() == _videoSourceFact && !_changingVideoSourceInternally) {
+        const QString source = _videoSourceFact->rawValue().toString();
+        _setLastUvcVideoSource(AndroidUvcCamera::isSource(source) ? source : QString());
+    }
     emit streamConfiguredChanged(streamConfigured());
 }
 
