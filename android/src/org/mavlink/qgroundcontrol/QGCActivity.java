@@ -34,9 +34,9 @@ public class QGCActivity extends QtActivity {
         super.onCreate(savedInstanceState);
         m_instance = this;
 
+        QGCUvcCamera.initialize(this);
         nativeInit();
         setupMulticastLock();
-
         QGCUsbSerialManager.initialize(this);
         QGCSDLManager.initialize(this);
         m_storagePermissionController = new QGCStoragePermissionController(this);
@@ -58,6 +58,7 @@ public class QGCActivity extends QtActivity {
     protected void onDestroy() {
         try {
             QGCSDLManager.cleanup();
+            QGCUvcCamera.release();
             releaseMulticastLock();
             QGCUsbSerialManager.cleanup(this);
         } catch (final Exception e) {

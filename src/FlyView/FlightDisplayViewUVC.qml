@@ -18,7 +18,7 @@ Rectangle {
 
     function adjustAspectRatio() {
         //-- Set aspect ratio
-        var resolution = camera.cameraFormat.resolution
+        var resolution = _videoManager.androidUvc ? androidUvcCamera.videoSize : camera.cameraFormat.resolution
         if (resolution.height > 0 && resolution.width > 0) {
             var aspectRatio = resolution.width / resolution.height
             _root.height = parent.height * aspectRatio
@@ -43,7 +43,7 @@ Rectangle {
         camera: Camera {
             id:             camera
             cameraDevice:   mediaDevices.findCameraDevice(_videoManager.uvcVideoSourceID)
-            active:         _videoManager.isUvc
+            active:         _videoManager.isUvc && !_videoManager.androidUvc
 
             onCameraDeviceChanged: {
                 if (active) {
@@ -64,5 +64,14 @@ Rectangle {
         id:             videoOutput
         anchors.fill:   parent
         fillMode:       VideoOutput.PreserveAspectCrop
+    }
+
+    AndroidUvcCamera {
+        id:         androidUvcCamera
+        active:     _videoManager.isUvc && _videoManager.androidUvc
+        deviceId:   _videoManager.uvcVideoSourceID
+        videoSink:  videoOutput.videoSink
+
+        onVideoSizeChanged: adjustAspectRatio()
     }
 }

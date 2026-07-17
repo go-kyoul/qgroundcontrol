@@ -124,6 +124,11 @@ include(AndroidOpenSSL)
 # Android Permissions
 # ----------------------------------------------------------------------------
 
+# Android 9+ requires CAMERA permission before the libuvc backend may open a USB UVC device.
+qt_add_android_permission(${CMAKE_PROJECT_NAME}
+    NAME android.permission.CAMERA
+)
+
 qt_add_android_permission(${CMAKE_PROJECT_NAME}
     NAME android.permission.BLUETOOTH_SCAN
     ATTRIBUTES

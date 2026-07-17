@@ -8,6 +8,8 @@ target_sources(${CMAKE_PROJECT_NAME}
     PRIVATE
         QtMultimediaReceiver.cc
         QtMultimediaReceiver.h
+        AndroidUvcCamera.cc
+        AndroidUvcCamera.h
         UVCReceiver.cc
         UVCReceiver.h
 )

@@ -14,6 +14,7 @@
 #include "VehicleLinkManager.h"
 #include "VideoReceiver.h"
 #include "VideoSettings.h"
+#include "AndroidUvcCamera.h"
 #include "UVCReceiver.h"
 #include "VideoBackend.h"
 
@@ -478,6 +479,11 @@ bool VideoManager::hasVideo() const
 bool VideoManager::isUvc() const
 {
     return (!_uvcVideoSourceID.isEmpty() && UVCReceiver::enabled() && hasVideo());
+}
+
+bool VideoManager::androidUvc() const
+{
+    return AndroidUvcCamera::isSource(_uvcVideoSourceID);
 }
 
 void VideoManager::setfullScreen(bool on)

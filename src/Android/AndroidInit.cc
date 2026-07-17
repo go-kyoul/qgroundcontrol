@@ -1,4 +1,5 @@
 #include "AndroidInterface.h"
+#include "AndroidUvcCamera.h"
 #ifndef QGC_NO_SERIAL_LINK
 #include "AndroidSerial.h"
 #endif
@@ -157,6 +158,7 @@ jint JNI_OnLoad(JavaVM* vm, void*)
     }
 
     AndroidInterface::setNativeMethods();
+    AndroidUvcCamera::setNativeMethods();
 
 #ifndef QGC_NO_SERIAL_LINK
     AndroidSerial::setNativeMethods();

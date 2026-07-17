@@ -17,6 +17,32 @@ static constexpr bool kGstEnabled = false;
 
 DECLARE_SETTINGGROUP(Video, "Video")
 {
+    _setVideoSourceList();
+
+    _setForceVideoDecodeList();
+
+    // Migrate legacy gpuZeroCopyEnabled (pre-rename) into the new force-CPU semantics.
+    {
+        QSettings settings;
+        settings.beginGroup(settingsGroup);
+        const bool hasLegacy = settings.contains(QStringLiteral("gpuZeroCopyEnabled"));
+        const bool hasNew    = settings.contains(forceCpuVideoPathName);
+        if (hasLegacy) {
+            if (!hasNew) {
+                const bool gpuZeroCopy = settings.value(QStringLiteral("gpuZeroCopyEnabled")).toBool();
+                forceCpuVideoPath()->setRawValue(!gpuZeroCopy);
+            }
+            settings.remove(QStringLiteral("gpuZeroCopyEnabled"));
+        }
+        settings.endGroup();
+    }
+
+    // Set default value for videoSource
+    _setDefaults();
+}
+
+void VideoSettings::_setVideoSourceList()
+{
     // Setup enum values for videoSource settings into meta data
     QVariantList videoSourceList;
     videoSourceList.append(videoSourceRTSP);
@@ -52,27 +78,22 @@ DECLARE_SETTINGGROUP(Video, "Video")
     }
 
     _nameToMetaDataMap[videoSourceName]->setEnumInfo(videoSourceCookedList, videoSourceList);
+}
 
-    _setForceVideoDecodeList();
+void VideoSettings::refreshVideoSources()
+{
+    _setVideoSourceList();
 
-    // Migrate legacy gpuZeroCopyEnabled (pre-rename) into the new force-CPU semantics.
-    {
-        QSettings settings;
-        settings.beginGroup(settingsGroup);
-        const bool hasLegacy = settings.contains(QStringLiteral("gpuZeroCopyEnabled"));
-        const bool hasNew    = settings.contains(forceCpuVideoPathName);
-        if (hasLegacy) {
-            if (!hasNew) {
-                const bool gpuZeroCopy = settings.value(QStringLiteral("gpuZeroCopyEnabled")).toBool();
-                forceCpuVideoPath()->setRawValue(!gpuZeroCopy);
-            }
-            settings.remove(QStringLiteral("gpuZeroCopyEnabled"));
-        }
-        settings.endGroup();
+    if (!_videoSourceFact) {
+        return;
     }
 
-    // Set default value for videoSource
-    _setDefaults();
+    const QVariantList sources = _nameToMetaDataMap[videoSourceName]->enumValues();
+    if (!sources.contains(_videoSourceFact->rawValue())) {
+        _videoSourceFact->setRawValue(videoDisabled);
+    }
+    emit _videoSourceFact->enumsChanged();
+    emit streamConfiguredChanged(streamConfigured());
 }
 
 void VideoSettings::_setDefaults()

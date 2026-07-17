@@ -23,6 +23,7 @@ dependencies {
     //noinspection GradleDependency
     implementation 'androidx.core:core:1.18.0'
     implementation 'com.github.mik3y:usb-serial-for-android:3.10.0'
+    implementation 'com.herohan:UVCAndroid:1.0.13'
     testImplementation 'junit:junit:4.13.2'
 }
 
@@ -49,7 +50,9 @@ android {
      * Changing them manually might break the compilation!
      *******************************************************/
 
-    namespace androidPackageName
+    // Java sources remain in org.mavlink.qgroundcontrol, while applicationId may be
+    // customized for a side-by-side Android install.
+    namespace 'org.mavlink.qgroundcontrol'
     compileSdkVersion androidCompileSdkVersion
     buildToolsVersion androidBuildToolsVersion
     ndkVersion androidNdkVersion
@@ -112,6 +115,7 @@ android {
     }
 
     defaultConfig {
+        applicationId "com.gododynamics.qgcuvc"
         resConfig "en"
         minSdkVersion qtMinSdkVersion
         targetSdkVersion qtTargetSdkVersion

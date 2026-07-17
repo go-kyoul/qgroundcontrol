@@ -23,6 +23,7 @@ public:
     static QString getSourceId();
     static bool deviceExists(const QString &device);
     static QStringList getDeviceNameList();
+    static void notifyAndroidDeviceListChanged();
 
 public slots:
     Q_INVOKABLE void adjustAspectRatio();

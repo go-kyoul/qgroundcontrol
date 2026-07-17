@@ -1,4 +1,5 @@
 #include "UVCReceiver.h"
+#include "AndroidUvcCamera.h"
 #include "AppMessages.h"
 #include "QGCApplication.h"
 #include "QGCLoggingCategory.h"
@@ -43,7 +44,7 @@ UVCReceiver::~UVCReceiver()
 
 bool UVCReceiver::enabled()
 {
-    return !QMediaDevices::videoInputs().isEmpty();
+    return !QMediaDevices::videoInputs().isEmpty() || AndroidUvcCamera::available();
 }
 
 void UVCReceiver::adjustAspectRatio()
@@ -91,9 +92,30 @@ void UVCReceiver::checkPermission()
     }
 }
 
+void UVCReceiver::notifyAndroidDeviceListChanged()
+{
+    if (!qgcApp()) {
+        return;
+    }
+
+    (void) QMetaObject::invokeMethod(
+        qgcApp(),
+        []() {
+            SettingsManager* const settingsManager = SettingsManager::instance();
+            if (settingsManager) {
+                settingsManager->videoSettings()->refreshVideoSources();
+            }
+        },
+        Qt::QueuedConnection);
+}
+
 QString UVCReceiver::getSourceId()
 {
     const QString videoSource = SettingsManager::instance()->videoSettings()->videoSource()->rawValue().toString();
+    if (AndroidUvcCamera::isSource(videoSource)) {
+        return AndroidUvcCamera::sourceExists(videoSource) ? videoSource : QString();
+    }
+
     const QCameraDevice cameraDevice = findCameraDevice(videoSource);
     if (cameraDevice.isNull()) {
         return QString();
@@ -106,6 +128,9 @@ QString UVCReceiver::getSourceId()
 
 bool UVCReceiver::deviceExists(const QString &device)
 {
+    if (AndroidUvcCamera::isSource(device)) {
+        return AndroidUvcCamera::sourceExists(device);
+    }
     return !findCameraDevice(device).isNull();
 }
 
@@ -117,6 +142,8 @@ QStringList UVCReceiver::getDeviceNameList()
     for (const QCameraDevice &cameraDevice : videoInputs) {
         deviceNameList.append(cameraDevice.description());
     }
+
+    deviceNameList.append(AndroidUvcCamera::sourceList());
 
     return deviceNameList;
 }

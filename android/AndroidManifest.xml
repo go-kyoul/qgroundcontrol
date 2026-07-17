@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto"
     android:versionCode="-- %%INSERT_VERSION_CODE%% --"
     android:versionName="-- %%INSERT_VERSION_NAME%% --">
@@ -7,6 +8,20 @@
     <!-- %%INSERT_PERMISSIONS -->
 
     <!-- %%INSERT_FEATURES -->
+
+    <!-- QGC only uses UVCAndroid for live frames. Do not inherit its unused storage/audio permissions. -->
+    <uses-permission
+        android:name="android.permission.RECORD_AUDIO"
+        tools:node="remove"
+        tools:selector="com.serenegiant.uvccamera" />
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE"
+        tools:node="remove"
+        tools:selector="com.serenegiant.uvccamera" />
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:node="remove"
+        tools:selector="com.serenegiant.uvccamera" />
 
     <!-- Android 11+ (API 30) package visibility: required for QTextToSpeech to discover the system TTS engine -->
     <queries>

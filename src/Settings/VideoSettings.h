@@ -55,6 +55,7 @@ public:
     /// reset the active choice to Default if it was pruned. Call after the video backend has
     /// initialized (the registry is empty until then).
     void pruneUnavailableDecoders();
+    void refreshVideoSources();
 
     static constexpr const char* videoSourceNoVideo           = QT_TRANSLATE_NOOP("VideoSettings", "No Video Available");
     static constexpr const char* videoDisabled                = QT_TRANSLATE_NOOP("VideoSettings", "Video Stream Disabled");
@@ -78,6 +79,7 @@ private slots:
 private:
     void _setDefaults               ();
     void _setForceVideoDecodeList();
+    void _setVideoSourceList();
 
 private:
     bool _noVideo = false;
