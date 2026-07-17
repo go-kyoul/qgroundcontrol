@@ -24,10 +24,10 @@ QGC_LOGGING_CATEGORY(AndroidUvcCameraLog, "Video.AndroidUvcCamera")
 
 namespace {
 
-constexpr auto kJavaClassName = "org/mavlink/qgroundcontrol/QGCUvcCamera";
 constexpr auto kSourcePrefix = "USB UVC: ";
 
 #if defined(Q_OS_ANDROID)
+constexpr auto kJavaClassName = "org/mavlink/qgroundcontrol/QGCUvcCamera";
 QMutex s_callbackMutex;
 QHash<quintptr, QPointer<AndroidUvcCamera>> s_callbacks;
 std::atomic<quintptr> s_nextCallbackId = 1;
